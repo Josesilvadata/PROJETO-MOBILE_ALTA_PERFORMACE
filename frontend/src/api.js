@@ -41,3 +41,5 @@ export async function login(dados) {
 }
 
 export const me = () => request('/me')
+
+export const listarLocais = () => request('/locais')

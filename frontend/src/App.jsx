@@ -2,16 +2,9 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import MapaCalmo from './MapaCalmo'
 import Favoritos from './Favoritos'
-import { cadastrar, login, me, sair, getToken } from './api'
+import { cadastrar, login, me, sair, getToken, listarLocais } from './api'
 // logotipo
 import logo from './assets/logo.png'
-
-// lugares fictícios usados na busca (Av. Caxangá, Recife)
-const lugares = [
-  { id: 1, nome: 'Restaurante Derby', categoria: 'Restaurante' },
-  { id: 2, nome: 'Loja Estilo Caxangá', categoria: 'Loja de roupas' },
-  { id: 3, nome: 'Farmácia Drogasil', categoria: 'Farmácia' },
-]
 
 // remove acentos e deixa tudo minúsculo, para a busca ignorar os dois
 const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -58,33 +51,49 @@ function Form({ titulo, campos, botao, voltar, aoEnviar }) {
   )
 }
 
-// tela de busca com sugestões
-function Busca() {
+// tela de busca: procura nos mesmos locais que aparecem no mapa
+function Busca({ aoEscolher }) {
   const [texto, setTexto] = useState('')
   const [aberto, setAberto] = useState(false)
+  const [locais, setLocais] = useState([])
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState(false)
+
+  useEffect(() => {
+    listarLocais()
+      .then(setLocais)
+      .catch(() => setErro(true))
+      .finally(() => setCarregando(false))
+  }, [])
+
   const termo = semAcento(texto.trim())
-  const sugestoes = lugares.filter((l) => semAcento(l.nome + ' ' + l.categoria).includes(termo))
+  const sugestoes = locais
+    .filter((l) => !termo || semAcento([l.nome, l.descricao, ...(l.tags || [])].filter(Boolean).join(' ')).includes(termo))
+    .slice(0, 8)
 
   return (
     <div className="card">
       <h1>Buscar lugares</h1>
-      <p>Digite o nome ou o tipo de lugar.</p>
+      <p>Digite o nome do local ou uma característica (ex.: baixo ruído).</p>
       <div className="busca-campo">
         <input
           type="search"
-          placeholder="Ex.: restaurante"
+          placeholder="Ex.: biblioteca"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           onFocus={() => setAberto(true)}
           onBlur={() => setAberto(false)}
         />
         {aberto && (
-          <ul className="sugestoes">
-            {sugestoes.length === 0 && <li className="vazio">Nenhum lugar encontrado</li>}
+          // onMouseDown evita que o campo perca o foco antes do clique chegar na sugestão
+          <ul className="sugestoes" onMouseDown={(e) => e.preventDefault()}>
+            {carregando && <li className="vazio">Carregando locais...</li>}
+            {!carregando && erro && <li className="vazio">Não consegui carregar os locais</li>}
+            {!carregando && !erro && sugestoes.length === 0 && <li className="vazio">Nenhum lugar encontrado</li>}
             {sugestoes.map((l) => (
-              <li key={l.id}>
+              <li key={l.id} onClick={() => aoEscolher(l)}>
                 <strong>{l.nome}</strong>
-                <small>{l.categoria}</small>
+                <small>{l.descricao || (l.tags || []).join(' · ')}</small>
               </li>
             ))}
           </ul>
@@ -98,6 +107,13 @@ export default function App() {
   const [tela, setTela] = useState('menu')
   const [usuario, setUsuario] = useState(null)
   const voltar = () => setTela('inicio')
+
+  // local escolhido na busca: o mapa abre já focado nele
+  const [localFoco, setLocalFoco] = useState(null)
+  const abrirMapa = () => {
+    setLocalFoco(null)
+    setTela('mapa')
+  }
 
   // [FAVORITOS] lista de favoritos do usuário logado (guardada no navegador por enquanto)
   const [favoritos, setFavoritos] = useState([])
@@ -183,7 +199,7 @@ export default function App() {
             <p>{usuario ? `Bem-vindo, ${usuario}!` : 'Escolha uma opção para continuar.'}</p>
             {!usuario && <button className="btn" onClick={() => setTela('inicio')}>Início</button>}
             {/* só aparecem para quem está logado */}
-            {usuario && <button className="btn ghost" onClick={() => setTela('mapa')}>Mapa Calmo</button>}
+            {usuario && <button className="btn ghost" onClick={abrirMapa}>Mapa Calmo</button>}
             {usuario && <button className="btn ghost" onClick={() => setTela('favoritos')}>Favoritos</button>}
             {/* acesso à tela de busca */}
             {usuario && <button className="btn ghost" onClick={() => setTela('busca')}>Buscar lugares</button>}
@@ -207,14 +223,14 @@ export default function App() {
         )}
         {/* ORIGINAL: {tela === 'mapa' && <MapaCalmo />} */}
         {tela === 'mapa' && (
-          <MapaCalmo logado={!!usuario} favoritos={favoritos} alternarFavorito={alternarFavorito} />
+          <MapaCalmo logado={!!usuario} favoritos={favoritos} alternarFavorito={alternarFavorito} focoInicial={localFoco} />
         )}
         {/* tela de favoritos */}
         {tela === 'favoritos' && (
-          <Favoritos favoritos={favoritos} remover={alternarFavorito} irMapa={() => setTela('mapa')} />
+          <Favoritos favoritos={favoritos} remover={alternarFavorito} irMapa={abrirMapa} />
         )}
         {/* tela de busca */}
-        {tela === 'busca' && <Busca />}
+        {tela === 'busca' && <Busca aoEscolher={(l) => { setLocalFoco(l); setTela('mapa') }} />}
       </main>
     </>
   )

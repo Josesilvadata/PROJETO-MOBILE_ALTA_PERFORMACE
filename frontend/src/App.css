@@ -82,3 +82,9 @@ input:focus { outline: none; border-color: var(--blue); }
 .favoritos-page { width: 100%; max-width: 600px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .favoritos-page h1 { color: var(--blue); }
 .lista-favoritos { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+/* ---------- Localização e rota ---------- */
+.aviso-gps { margin: 0; padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0d9a8; color: #7a5a12; font-size: 0.9rem; }
+.rota-painel { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); }
+.rota-painel div { display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.chip:disabled { opacity: 0.5; cursor: not-allowed; }
+.mapa-clicar, .mapa-clicar.leaflet-grab { cursor: crosshair; }
