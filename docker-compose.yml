@@ -1,7 +1,7 @@
 
 services:
   banco:
-    image: postgis/postgis:17-3.5
+    image: pgrouting/pgrouting:17-3.5-3.8
     container_name: projeto_mobile_banco
     restart: unless-stopped
     environment:
