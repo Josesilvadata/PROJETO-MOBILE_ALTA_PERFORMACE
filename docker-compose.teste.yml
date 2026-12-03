@@ -1,0 +1,23 @@
+﻿services:
+  banco:
+    image: pgrouting/pgrouting:17-3.5-3.8
+    container_name: projeto_mobile_banco_teste
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: projeto_mobile
+      POSTGRES_USER: projeto_dev
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+    ports:
+      - "5434:5432"
+    volumes:
+      - dados_postgres_teste:/var/lib/postgresql/data
+      - ./database/rotas/99_restaurar_backup.sh:/docker-entrypoint-initdb.d/99_restaurar_backup.sh:ro
+      - ./database/rotas/backup/projeto_mobile_com_rotas.dump:/backups/projeto_mobile_com_rotas.dump:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U projeto_dev -d projeto_mobile"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  dados_postgres_teste:

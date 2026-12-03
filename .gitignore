@@ -1,1 +1,10 @@
 .env
+# Backups do banco PostgreSQL
+*.dump
+
+# Configuracoes locais do VS Code
+.vscode/
+
+# Arquivos OSM e dados geograficos
+database/rotas/*.pbf
+database/rotas/*.osm
