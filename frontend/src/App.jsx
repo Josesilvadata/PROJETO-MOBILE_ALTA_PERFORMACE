@@ -6,6 +6,14 @@ import { cadastrar, login, me, sair, getToken } from './api'
 // logotipo
 import logo from './assets/logo.png'
 
+// abas para quem está logado. Para criar uma aba nova: adicione [id, 'Nome'] aqui
+// e renderize a tela correspondente mais abaixo.
+const ABAS = [
+  ['mapa', 'Mapa Calmo'],
+  ['favoritos', 'Favoritos'],
+  ['busca', 'Buscar lugares'],
+]
+
 // lugares fictícios usados na busca (Av. Caxangá, Recife)
 const lugares = [
   { id: 1, nome: 'Restaurante Derby', categoria: 'Restaurante' },
@@ -47,12 +55,12 @@ function Form({ titulo, campos, botao, voltar, aoEnviar }) {
     <form className="card" onSubmit={enviar}>
       <h1>{titulo}</h1>
       {campos.map(([placeholder, tipo, chave]) => (
-        <input key={chave} name={chave} type={tipo} placeholder={placeholder} required />
+        <input key={chave} name={chave} type={tipo} placeholder={placeholder} aria-label={placeholder} required />
       ))}
       <button className="btn" disabled={carregando}>
         {carregando ? 'Aguarde...' : botao}
       </button>
-      <p className="msg" style={erro ? { color: '#c0392b' } : undefined}>{msg}</p>
+      <p className={'msg' + (erro ? ' erro' : '')} role="status">{msg}</p>
       <button type="button" className="link" onClick={voltar}>Voltar</button>
     </form>
   )
@@ -73,6 +81,7 @@ function Busca() {
         <input
           type="search"
           placeholder="Ex.: restaurante"
+          aria-label="Buscar lugares"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           onFocus={() => setAberto(true)}
@@ -130,9 +139,15 @@ export default function App() {
   }
 
   // [API] ao abrir o site, se já há token, confirma com o back-end quem é o usuário
+  // e leva direto para o Mapa Calmo
   useEffect(() => {
     if (getToken()) {
-      me().then((u) => setUsuario(u.nome)).catch(() => {})
+      me()
+        .then((u) => {
+          setUsuario(u.nome)
+          setTela((t) => (t === 'menu' ? 'mapa' : t))
+        })
+        .catch(() => {})
     }
   }, [])
 
@@ -149,7 +164,7 @@ export default function App() {
   const fazerLogin = async (dados) => {
     const data = await login(dados)
     setUsuario(data.nome)
-    setTela('menu') // redireciona depois do login
+    setTela('mapa') // depois do login, cai direto no Mapa Calmo
   }
 
   const fazerCadastro = async (dados) => {
@@ -163,30 +178,50 @@ export default function App() {
     setTela('menu')
   }
 
+  // o cabeçalho só aparece quando há algo útil nele
+  const mostrarHeader = usuario || tela !== 'menu'
+
   return (
     <>
-      <header>
-        <b>SensiCare</b>
-        <div>
-          {usuario && <span>Olá, {usuario} </span>}
-          {usuario && <button className="btn ghost" onClick={fazerLogout}>Sair</button>}
-          {tela !== 'menu' && <button className="btn ghost" onClick={() => setTela('menu')}>Menu</button>}
-        </div>
-      </header>
+      {mostrarHeader && (
+        <header>
+          <div className="topo-esq">
+            {usuario && <img src={logo} alt="SensiCare" className="logo-topo" />}
+          </div>
+
+          {usuario && (
+            <nav className="abas" aria-label="Navegação principal">
+              {ABAS.map(([id, nome]) => (
+                <button
+                  key={id}
+                  className={'aba' + (tela === id ? ' ativa' : '')}
+                  aria-current={tela === id ? 'page' : undefined}
+                  onClick={() => setTela(id)}
+                >
+                  {nome}
+                </button>
+              ))}
+            </nav>
+          )}
+
+          <div className="topo-dir">
+            {usuario && <span>Olá, {usuario}</span>}
+            {usuario && <button className="btn ghost" onClick={fazerLogout}>Sair</button>}
+            {!usuario && tela !== 'menu' && (
+              <button className="btn ghost" onClick={() => setTela('menu')}>Menu</button>
+            )}
+          </div>
+        </header>
+      )}
+
       <main>
-        {tela === 'menu' && (
-          // ORIGINAL: <div className="card">
+        {/* entrada do site: só para quem não está logado */}
+        {tela === 'menu' && !usuario && (
           <div className="card sem-caixa">
-            {/* logotipo no menu */}
             <img src={logo} alt="Logo do SensiCare" className="logo-menu" />
-            <h1>Menu</h1>
-            <p>{usuario ? `Bem-vindo, ${usuario}!` : 'Escolha uma opção para continuar.'}</p>
-            {!usuario && <button className="btn" onClick={() => setTela('inicio')}>Início</button>}
-            {/* só aparecem para quem está logado */}
-            {usuario && <button className="btn ghost" onClick={() => setTela('mapa')}>Mapa Calmo</button>}
-            {usuario && <button className="btn ghost" onClick={() => setTela('favoritos')}>Favoritos</button>}
-            {/* acesso à tela de busca */}
-            {usuario && <button className="btn ghost" onClick={() => setTela('busca')}>Buscar lugares</button>}
+            <h1 className="marca">SensiCare</h1>
+            <p>Escolha uma opção para continuar.</p>
+            <button className="btn" onClick={() => setTela('inicio')}>Início</button>
           </div>
         )}
         {tela === 'inicio' && (
@@ -205,15 +240,12 @@ export default function App() {
           <Form titulo="Cadastro" botao="Cadastrar" voltar={voltar} aoEnviar={fazerCadastro}
             campos={[['Nome', 'text', 'nome'], ['E-mail', 'email', 'email'], ['Senha', 'password', 'senha']]} />
         )}
-        {/* ORIGINAL: {tela === 'mapa' && <MapaCalmo />} */}
         {tela === 'mapa' && (
           <MapaCalmo logado={!!usuario} favoritos={favoritos} alternarFavorito={alternarFavorito} />
         )}
-        {/* tela de favoritos */}
         {tela === 'favoritos' && (
           <Favoritos favoritos={favoritos} remover={alternarFavorito} irMapa={() => setTela('mapa')} />
         )}
-        {/* tela de busca */}
         {tela === 'busca' && <Busca />}
       </main>
     </>

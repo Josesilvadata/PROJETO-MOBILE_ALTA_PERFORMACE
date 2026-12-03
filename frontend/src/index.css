@@ -1,3 +1,27 @@
-:root { --blue: #1b6ca8; --dark: #14557f; --soft: #f3f8fb; --line: #d5e4ee; color-scheme: light; }
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+
+:root {
+  /* paleta calma: base azul-petróleo da logo, verde-água e névoa azulada */
+  --bg: #e4eeef;        /* fundo da página (névoa azulada) */
+  --surface: #f4f9f9;   /* superfícies: cards, campos */
+  --soft: #d8e7e8;      /* hover e áreas suaves */
+  --line: #c3d6d8;      /* bordas */
+  --blue: #2c6485;      /* cor principal (azul da logo, suavizado) */
+  --dark: #1f4e6b;      /* hover da cor principal */
+  --aqua: #d9ecec;      /* detalhes: tags (verde-água da logo) */
+  --aqua-borda: #b9d9d9;
+  --areia: #efe8da;     /* detalhes quentes */
+  --text: #243f4a;
+  --muted: #4f6770;
+  --erro: #9a5b54;      /* erro em tom queimado, sem vermelho forte */
+  --sombra: 0 4px 18px rgba(31, 78, 107, 0.10);
+  color-scheme: light;
+}
 * { box-sizing: border-box; }
-body { margin: 0; background: #fff; color: #12303f; font-family: "Segoe UI", Arial, sans-serif; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Nunito", "Segoe UI", Arial, sans-serif;
+  line-height: 1.5;
+}
