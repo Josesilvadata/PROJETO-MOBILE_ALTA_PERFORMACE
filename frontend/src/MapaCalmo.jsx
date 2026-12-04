@@ -6,7 +6,7 @@ import 'leaflet/dist/leaflet.css'
 // endereço do back-end
 const API = 'http://localhost:8080'
 
-const FILTROS = ['Baixo ruído', 'Luz suave', 'Sem multidão', 'Espaço aberto']
+const FILTROS = ['Baixo ruído', 'Luz suave', 'Sem multidão']
 const CENTRO_RECIFE = [-8.0476, -34.877]
 
 // ícone 📍 único, reaproveitado por todos os locais
@@ -228,7 +228,7 @@ export default function MapaCalmo({ logado = false, favoritos = [], alternarFavo
     const termo = semAcento(busca.trim())
     return locais
       .filter((l) => {
-        const texto = semAcento([l.nome, l.endereco, l.descricao, ...(l.tags || [])].filter(Boolean).join(' '))
+        const texto = semAcento([l.nome, l.endereco, l.descricao, l.categoria, ...(l.tags || [])].filter(Boolean).join(' '))
         return (!termo || texto.includes(termo)) && ativos.every((f) => (l.tags || []).includes(f))
       })
       .map((l) => ({ ...l, km: distanciaKm(minhaPos, l.pos) }))
