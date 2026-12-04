@@ -43,3 +43,8 @@ export async function login(dados) {
 export const me = () => request('/me')
 
 export const listarLocais = () => request('/locais')
+
+// favoritos do usuário logado (guardados no back-end)
+export const listarFavoritos = () => request('/favoritos')
+export const favoritar = (localId) => request(`/favoritos/${localId}`, { method: 'PUT' })
+export const desfavoritar = (localId) => request(`/favoritos/${localId}`, { method: 'DELETE' })
