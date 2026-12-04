@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import MapaCalmo from './MapaCalmo'
 import Favoritos from './Favoritos'
-import { cadastrar, login, me, sair, getToken, listarLocais } from './api'
+import { cadastrar, login, me, sair, getToken, listarLocais, listarFavoritos, favoritar, desfavoritar } from './api'
 // logotipo
 import logo from './assets/logo.png'
 
@@ -68,7 +68,7 @@ function Busca({ aoEscolher }) {
 
   const termo = semAcento(texto.trim())
   const sugestoes = locais
-    .filter((l) => !termo || semAcento([l.nome, l.descricao, ...(l.tags || [])].filter(Boolean).join(' ')).includes(termo))
+    .filter((l) => !termo || semAcento([l.nome, l.descricao, l.categoria, ...(l.tags || [])].filter(Boolean).join(' ')).includes(termo))
     .slice(0, 8)
 
   return (
@@ -115,33 +115,33 @@ export default function App() {
     setTela('mapa')
   }
 
-  // [FAVORITOS] lista de favoritos do usuário logado (guardada no navegador por enquanto)
+  // [FAVORITOS] lista de favoritos do usuário logado (guardada no back-end)
   const [favoritos, setFavoritos] = useState([])
 
-  // [FAVORITOS] quando o usuário muda (login/logout), carrega a lista dele
+  // [FAVORITOS] quando o usuário muda (login/logout), carrega a lista dele do back-end
   useEffect(() => {
     if (!usuario) {
       setFavoritos([])
       return
     }
-    try {
-      setFavoritos(JSON.parse(localStorage.getItem('favoritos:' + usuario)) || [])
-    } catch {
-      setFavoritos([])
+    let ativo = true
+    listarFavoritos()
+      .then((lista) => ativo && setFavoritos(lista))
+      .catch(() => ativo && setFavoritos([]))
+    return () => {
+      ativo = false
     }
   }, [usuario])
 
-  // [FAVORITOS] marca ou desmarca um local e salva a lista
-  const alternarFavorito = ({ id, nome, descricao, endereco, pos, tags }) => {
-    const local = { id, nome, descricao, endereco, pos, tags }
-    const novo = favoritos.some((f) => f.id === id)
-      ? favoritos.filter((f) => f.id !== id)
-      : [...favoritos, local]
-    setFavoritos(novo)
+  // [FAVORITOS] marca ou desmarca um local: atualiza a tela na hora e confirma com o back-end
+  const alternarFavorito = async (local) => {
+    const jaEra = favoritos.some((f) => f.id === local.id)
+    const anterior = favoritos
+    setFavoritos(jaEra ? favoritos.filter((f) => f.id !== local.id) : [...favoritos, local])
     try {
-      localStorage.setItem('favoritos:' + usuario, JSON.stringify(novo))
+      await (jaEra ? desfavoritar(local.id) : favoritar(local.id))
     } catch {
-      // se o navegador bloquear o armazenamento, a lista vale só até recarregar
+      setFavoritos(anterior) // não deu certo: volta ao estado anterior
     }
   }
 
